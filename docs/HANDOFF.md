@@ -1,6 +1,6 @@
 # Handoff — Plan Labeler
 
-**Atualizado:** 2026-11-20 · **Por:** sessão Claude Code na **VPS 2** (branch `develop`) · **Para:** o dono e a próxima sessão
+**Atualizado:** 2026-11-26 · **Por:** sessão Claude Code na **VPS 2** (branch `develop`) · **Para:** o dono e a próxima sessão
 
 Leia este arquivo primeiro. Ele diz onde o projeto parou, o que falta e como continuar.
 Os detalhes ficam nos documentos linkados.
@@ -22,7 +22,7 @@ O banco vira dataset para treino e fine-tuning de IA.
 | O quê | Onde |
 |---|---|
 | Repositório | <https://github.com/gustavopierre/planlabel> (antes `generator_plan_app_data_for_training`; a URL antiga redireciona) |
-| Branches | `main` (só docs até `2ad7399`) · **`develop`** (todo o código; é o que a VPS 3 publica) |
+| Branches | `main` (`a9ee62e`, merge de 2026-11-20: T00–T12 + A-11, sem o T13) · **`develop`** (todo o código; é o que a VPS 3 publica) |
 | Memória das conversas | Google Drive › `Claude_Memoria/generator_plan_app_data_for_training/` (índice do projeto + uma `.md` por sessão) |
 | Ambiente de teste (preparado, não publicado) | `https://planlabel-test.bundoran.tech` na **VPS 3**, com login Google (oauth2-proxy) — [runbook deploy-vps3](runbooks/deploy-vps3.md) |
 | Infra das VPS | projeto `vps_infra` (repositório `gustavopierre/vps-infra`, memória `Claude_Memoria/vps_infra/`) |
@@ -33,8 +33,8 @@ Documentos, na ordem de leitura:
 
 ## 3. Estado atual
 
-- **Implementado e testado (T00–T10, T12 preparada):** app completo no `develop`.
-  196 testes verdes sem rede (unidade, integração e 19 E2E no Chromium), cobertura 97 %,
+- **Implementado e testado (T00–T10, T12 preparada, T13; memória T11 em dia em 2026-11-26):** app completo no `develop`.
+  208 testes verdes (2026-11-26) sem rede (unidade, integração e 19 E2E no Chromium), cobertura 97 %,
   `ruff` limpo; 11 testes live contra as fontes e os modelos reais verdes em 2026-11-19.
 - **Rodar na VPS 2:** `source .venv/bin/activate && python -m planlabel` e túnel SSH
   (`ssh -L 8000:127.0.0.1:8000 dev-vps`) → <http://localhost:8000>. O `.env` já tem as chaves
@@ -86,7 +86,7 @@ Documentos, na ordem de leitura:
 | Limites do `gemini-3.5-flash-lite` no AI Studio | Ajuste fino do botão Dúvida (hoje 15/min, 25 000 tokens/min, 1 000/dia, valores do 2.5) | Conferir e ajustar `PLANLABEL_ADVISOR_*` no `.env` |
 | Ligar o backup na VPS 3 | Cópia fora do servidor do dataset de teste | [runbook backup-sqlite](runbooks/backup-sqlite.md) Partes 1–3, junto com o deploy |
 | Reinício da VPS 2 | Nada (kernel 7.0.0-44 instalado, rodando 7.0.0-38) | Reiniciar quando for conveniente |
-| Atualizar `main` | Nada | Só quando o dono pedir (`develop` → `main`) |
+| Atualizar `main` | Nada (falta o T13) | Só quando o dono pedir (`develop` → `main`) |
 
 ## 6. Como continuar na VPS 2
 
