@@ -1,5 +1,5 @@
-# Imagem do Plan Labeler para o teste na VPS 3 (ARCHITECTURE §5). Sem segredos aqui:
-# as variáveis vêm do env_file do compose (/opt/planlabel/app.env no servidor).
+# Imagem do Plan Labeler (ARCHITECTURE §5, compose em deploy/). Sem segredos aqui:
+# as variáveis vêm do env_file do compose (/opt/planlabel-<env>/.env no servidor).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

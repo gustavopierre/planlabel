@@ -159,89 +159,42 @@ data/                        # labels.sqlite3 (gitignored)
 Runtime: `fastapi`, `uvicorn`, `httpx`, `pydantic-settings`, `deep-translator`.
 Dev: `pytest`, `pytest-cov`, `respx`, `playwright`, `ruff`.
 
-## 5. Deploy de teste — VPS 3 (`https://planlabel-test.bundoran.tech`)
+## 5. Deploy — padrão do `vps-infra`
 
-Segue as convenções do projeto `vps_infra` (memória no Drive, `Claude_Memoria/vps_infra/`):
+Decisões de infraestrutura no repositório `gustavopierre/vps-infra`:
+`current/ADR_infra.md` (vale mais que este documento) e, para o passo a passo,
+`current/deployment-standard.md`. Refeito em 2026-11-26 (antes: teste na VPS 3 com
+oauth2-proxy).
 
-- **Servidor:** VPS 3 de testes (31.97.113.166, Hostinger), usuário `deploy`, Docker.
-- **DNS:** registro A `planlabel-test.bundoran.tech` → 31.97.113.166 (criado pelo dono em 2026-11-18).
-- **Branch:** `develop` → VPS 3 (teste); `main` → produção futura (`planlabel.bundoran.tech`, sem data).
-- **Sem Caddy próprio:** o app entra na rede Docker externa `edge` com o apelido fixo
-  `planlabel`; o Caddy compartilhado (`/opt/edge`, versionado em `vps-infra/vps-3/edge`)
-  ganha um bloco.
-- **Login com conta Google (oauth2-proxy):** o app não tem login próprio e grava o
-  dataset, então não pode ficar aberto. O acesso passa por um container
-  [`oauth2-proxy`](https://oauth2-proxy.github.io/oauth2-proxy/) (apelido `planlabel-oauth2`
-  na rede `edge`) com o provedor Google. O Caddy consulta o oauth2-proxy em cada requisição
-  (`forward_auth`); sem sessão válida, redireciona para o login do Google; só passam e-mails
-  da lista de permitidos. **Nenhum código de autenticação no app Python.**
+| Ambiente | Branch | Servidor | Pasta | Domínio | Acesso |
+|---|---|---|---|---|---|
+| Desenvolvimento | cópia de trabalho | VPS 2 (Development) | `~/dev/planlabel` | túnel SSH (ou `planlabel-dev`, se criado) | sem porta aberta |
+| Teste | `develop` | VPS 2 (Development) | `/opt/planlabel-test/` | `planlabel-test.bundoran.tech` | basic auth no Caddy `edge` |
+| Produção (futura) | `main` | VPS 5 (PlanEnergy Production) | `/opt/planlabel-prod/` | `planlabel.bundoran.tech` | a decidir no `vps-infra` antes de publicar |
 
-  ```caddyfile
-  planlabel-test.bundoran.tech {
-      handle /oauth2/* {
-          reverse_proxy planlabel-oauth2:4180 {
-              header_up X-Real-IP {remote_host}
-              header_up X-Forwarded-Uri {uri}
-          }
-      }
-      handle {
-          forward_auth planlabel-oauth2:4180 {
-              uri /oauth2/auth
-              copy_headers X-Auth-Request-User X-Auth-Request-Email
-              @bad status 4xx
-              handle_response @bad {
-                  redir * /oauth2/start?rd={scheme}://{host}{uri}
-              }
-          }
-          reverse_proxy planlabel:8000
-      }
-  }
-  ```
-
-  Configuração do oauth2-proxy (variáveis no `.env` da VPS; imagem
-  `quay.io/oauth2-proxy/oauth2-proxy` com versão fixada na T12):
-
-  | Variável | Valor |
-  |---|---|
-  | `OAUTH2_PROXY_PROVIDER` | `google` |
-  | `OAUTH2_PROXY_CLIENT_ID` / `OAUTH2_PROXY_CLIENT_SECRET` | do Google Cloud Console (segredo) |
-  | `OAUTH2_PROXY_COOKIE_SECRET` | 32 bytes aleatórios (`openssl rand -base64 32 \| tr -- '+/' '-_'`) (segredo) |
-  | `OAUTH2_PROXY_REDIRECT_URL` | `https://planlabel-test.bundoran.tech/oauth2/callback` |
-  | `OAUTH2_PROXY_AUTHENTICATED_EMAILS_FILE` | `/etc/oauth2-proxy/emails.txt` (um e-mail por linha; fora do git) |
-  | `OAUTH2_PROXY_HTTP_ADDRESS` | `0.0.0.0:4180` |
-  | `OAUTH2_PROXY_REVERSE_PROXY` / `OAUTH2_PROXY_SET_XAUTHREQUEST` | `true` / `true` |
-  | `OAUTH2_PROXY_COOKIE_SECURE` | `true` |
-  | `OAUTH2_PROXY_UPSTREAMS` | `static://202` (só autentica; quem serve o app é o Caddy) |
-
-  **Google Cloud Console (feito pelo dono):** projeto `planlabel`; tela de consentimento
-  OAuth "Externo" em modo "Teste", com a conta do dono como usuário de teste; credencial
-  "ID do cliente OAuth" tipo "Aplicativo da Web" com URI de redirecionamento
-  `https://planlabel-test.bundoran.tech/oauth2/callback`.
-
-  **Regras de segurança:** os containers `planlabel` e `planlabel-oauth2` **não publicam
-  portas** no host (só a rede `edge`), para que ninguém contorne o login acessando
-  `IP:8000`. O app ignora os headers `X-Auth-Request-*` no MVP. **[DECIDIR]** Gravar
-  `labeled_by` a partir de `X-Auth-Request-Email` se houver mais de um rotulador.
-
-  O mesmo padrão pode proteger depois os outros apps de teste da VPS 3 (`lo-eng-test`,
-  `roxjournal-test`); isso é decisão do projeto `vps_infra`.
-- **Arquivos no repositório do app:** `Dockerfile` (python:3.12-slim, usuário não root,
-  `python -m planlabel` em `0.0.0.0:8000`, healthcheck em `/healthz`), `docker-compose.edge.yml`
-  (projeto `planlabel-test`, serviços `planlabel` e `planlabel-oauth2`, rede `edge` externa,
-  sem `ports:`, volume `planlabel_data:/app/data`, `env_file` em `/opt/planlabel/`,
-  `restart: unless-stopped`), `.env.example` (nomes das variáveis, sem as chaves).
-- **Segredos:** em `/opt/planlabel/` na VPS 3 (convenção do `vps_infra`), modo 600, fora do
-  git: `app.env` (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `PLANLABEL_*`) e `oauth2.env`
-  (`OAUTH2_PROXY_CLIENT_ID`, `_CLIENT_SECRET`, `_COOKIE_SECRET`), separados para o
-  oauth2-proxy não receber as chaves dos modelos; `emails.txt` (lista de e-mails) também lá.
-  Código em `/home/deploy/planlabel` (clone do `develop`). Passo a passo:
-  [runbook deploy-vps3](runbooks/deploy-vps3.md).
-- **Dados:** SQLite no volume `planlabel_data`. Backup diário às 02:00 (Dublin) pelo container
-  `planlabel-backup`: cópia com a API de backup do SQLite, verificação, gzip e `rclone` para
-  `gdrive:planlabel-test-backups` (mesma conta Google dos backups do LO Engagement — decisão do
-  dono, 2026-11-20), retenção de 60 dias. Detalhes em SPEC §9 e no
+- **Plan Labeler é sistema PlanEnergy** (ADR-011): produção na VPS 5, backups na conta Google
+  da empresa.
+- **Compose em `deploy/`:** `docker-compose.yml` (serviços `app` e `backup`, sem proxy, sem
+  portas publicadas, sem `container_name`, log rotation, limites, healthcheck em `/healthz`) e
+  um override por ambiente (`docker-compose.dev.yml`, `.test.yml`, `.prod.yml`) que dá o nome
+  do projeto (`planlabel-<env>`), põe o `app` na rede externa `edge` com o apelido
+  `planlabel-<env>-app` e fixa remoto e retenção do backup. `COMPOSE_FILE` no `deploy/.env`
+  escolhe o override.
+- **Sem Caddy próprio:** o Caddy `edge` do servidor tem um bloco por site, versionado em
+  `vps-infra/vps-<n>/edge/Caddyfile`; mudanças nele são da sessão do `vps-infra`.
+- **Acesso ao teste:** basic auth do Caddy (`/opt/edge/auth/planlabel-test.caddy`), com
+  `X-Robots-Tag: noindex`. O app não tem login próprio e grava o dataset, então nunca fica
+  aberto. **[DECIDIR]** Gravar `labeled_by` se houver mais de um rotulador (um usuário de basic
+  auth por pessoa, lido do header `Authorization` ou repassado pelo Caddy).
+- **Segredos:** `/opt/planlabel-<env>/.env` (modo 600, link em `deploy/.env`) com
+  `GEMINI_API_KEY`, `OPENROUTER_API_KEY` e `PLANLABEL_*`; credencial do Drive em
+  `/opt/planlabel-<env>/rclone/`. Nunca no git.
+- **Código no servidor:** clone em `/opt/planlabel-<env>/src` (repositório público, HTTPS).
+- **Dados:** SQLite no volume de nome fixo `planlabel-<env>_data`. Enquanto não há produção, o
+  teste guarda o dataset real de rótulos. Backup diário às 02:00 (Dublin) pelo serviço
+  `backup` → `gdrive:planlabel-<env>-backups`, retenção de 60 dias. Detalhes em SPEC §9 e no
   [runbook backup-sqlite](runbooks/backup-sqlite.md).
-- **Divisão de trabalho:** o deploy do app é deste projeto; a alteração no `Caddyfile` e nas
-  fichas da VPS 3 é registrada também no projeto `vps_infra` (e copiada para o Hermes).
+- **Passo a passo:** [runbook deploy-test-vps2](runbooks/deploy-test-vps2.md).
 - **Vantagem:** a VPS não tem o bloqueio de rede do container de desenvolvimento; a T00
   (esquemas ePlanning e IDs dos modelos) pode ser conferida a partir dela.
+

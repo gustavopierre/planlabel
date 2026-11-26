@@ -1,0 +1,59 @@
+# Plan Labeler — stack base, segundo o padrão de deploy do vps-infra
+# (gustavopierre/vps-infra, current/deployment-standard.md e current/ADR_infra.md).
+# Sempre usado com um override, escolhido por COMPOSE_FILE no deploy/.env:
+#   dev:  COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml
+#   test: COMPOSE_FILE=docker-compose.yml:docker-compose.test.yml
+#   prod: COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+# No servidor, deploy/.env é um link para /opt/planlabel-<env>/.env (modo 600).
+#
+# Sem proxy e sem portas publicadas: o Caddy "edge" do servidor serve o site
+# (basic auth em dev e teste) e o override entra na rede externa "edge".
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - data:/app/data
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    cpus: 1.0
+    mem_limit: 512m
+    logging: *logging
+
+  # Backup diário do SQLite para o Google Drive (SPEC §9, runbook backup-sqlite).
+  # BACKUP_REMOTE, BACKUP_RETENTION e a pasta do rclone vêm dos overrides de
+  # teste e produção; em desenvolvimento o serviço fica desligado.
+  backup:
+    build:
+      context: ..
+      dockerfile: Dockerfile.backup
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      BACKUP_HOUR: "2"
+      TZ: Europe/Dublin
+    volumes:
+      - data:/app/data
+    cpus: 0.25
+    mem_limit: 256m
+    logging: *logging
+
+volumes:
+  data:

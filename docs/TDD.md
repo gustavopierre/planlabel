@@ -205,14 +205,14 @@ Fixtures-chave (`tests/conftest.py`):
 | L-04 | com `OPENROUTER_API_KEY`, `typesafe/jev-1.14` devolve decisão válida para as mesmas 3 descrições |
 | L-05 | com `GEMINI_API_KEY`, `gemini-3.5-flash-lite` devolve opinião válida e `usageMetadata` com tokens |
 
-### 3.9 Deploy (pós-deploy na VPS 3)
+### 3.9 Deploy (pós-deploy do teste na VPS 2; runbook deploy-test-vps2)
 | ID | Caso |
 |---|---|
-| D-01 | `curl -sI https://planlabel-test.bundoran.tech/` sem cookie → 302 para `/oauth2/start` (e daí para `accounts.google.com`) |
-| D-02 | `curl -s https://planlabel-test.bundoran.tech/api/next` sem cookie → **não** 200 (302/401); nenhum dado exposto |
-| D-03 | (manual) login com e-mail autorizado → app abre, `/api/next` traz aplicação real, rotular grava |
-| D-04 | (manual) login com conta Google **fora** da lista → 403 do oauth2-proxy |
-| D-05 | `curl --max-time 5 http://31.97.113.166:8000/` e `:4180` falham (portas não publicadas) |
+| D-01 | `curl -sI https://planlabel-test.bundoran.tech/` sem senha → 401 do basic auth |
+| D-02 | `curl -s https://planlabel-test.bundoran.tech/api/next` sem senha → 401; nenhum dado exposto |
+| D-03 | (manual) usuário e senha certos → app abre, `/api/next` traz aplicação real, rotular grava |
+| D-04 | senha errada → 401 |
+| D-05 | `docker port planlabel-test-app-1` não mostra nada (porta não publicada) |
 | D-06 | `docker compose restart` não perde registros (volume persistente) |
 
 ### 3.10 Backup (`tests/unit/test_backup.py`, rclone fake; SPEC §9)
@@ -229,7 +229,7 @@ Fixtures-chave (`tests/conftest.py`):
 | B-09 | arquivo que não é SQLite → `error`, nada enviado |
 | B-10 | `Config.from_env` lê as variáveis e aplica os padrões |
 | B-11 | `--restore` troca o banco e guarda o anterior em `pre-restore-*`; falha ou nome inválido não mexe em nada |
-| B-12 | (manual, VPS 3) `python /backup.py --now` → `backup ok` e o arquivo aparece em `rclone lsl` (runbook backup-sqlite) |
+| B-12 | (manual, teste na VPS 2) `python /backup.py --now` → `backup ok` e o arquivo aparece em `rclone lsl` (runbook backup-sqlite) |
 
 ## 4. Matriz de rastreabilidade
 

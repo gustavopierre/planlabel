@@ -1,0 +1,29 @@
+# Teste na VPS 2 (Development), a partir de /opt/planlabel-test (branch develop).
+# Servido pelo edge da VPS 2 em planlabel-test.bundoran.tech (basic auth).
+# Enquanto não há produção, este é o dataset real de rótulos: o volume tem nome
+# fixo e a retenção do backup é de 60 dias (desvio registrado no vps-infra).
+name: planlabel-test
+
+services:
+  app:
+    networks:
+      default:
+      edge:
+        aliases:
+          - planlabel-test-app
+
+  backup:
+    environment:
+      BACKUP_REMOTE: gdrive:planlabel-test-backups
+      BACKUP_RETENTION: 60d
+    volumes:
+      # Leitura e escrita: o rclone renova o token do Drive dentro do rclone.conf.
+      - /opt/planlabel-test/rclone:/config
+
+networks:
+  edge:
+    external: true
+
+volumes:
+  data:
+    name: planlabel-test_data

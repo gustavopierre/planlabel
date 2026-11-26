@@ -22,10 +22,10 @@ O banco vira dataset para treino e fine-tuning de IA.
 | O quê | Onde |
 |---|---|
 | Repositório | <https://github.com/gustavopierre/planlabel> (antes `generator_plan_app_data_for_training`; a URL antiga redireciona) |
-| Branches | `main` (`a9ee62e`, merge de 2026-11-20: T00–T12 + A-11, sem o T13) · **`develop`** (todo o código; é o que a VPS 3 publica) |
+| Branches | `main` (`a9ee62e`, merge de 2026-11-20: T00–T12 + A-11, sem o T13) · **`develop`** (todo o código; é o que o teste na VPS 2 publica) |
 | Memória das conversas | Google Drive › `Claude_Memoria/generator_plan_app_data_for_training/` (índice do projeto + uma `.md` por sessão) |
-| Ambiente de teste (preparado, não publicado) | `https://planlabel-test.bundoran.tech` na **VPS 3**, com login Google (oauth2-proxy) — [runbook deploy-vps3](runbooks/deploy-vps3.md) |
-| Infra das VPS | projeto `vps_infra` (repositório `gustavopierre/vps-infra`, memória `Claude_Memoria/vps_infra/`) |
+| Ambiente de teste (preparado, não publicado) | `https://planlabel-test.bundoran.tech` na **VPS 2**, basic auth no Caddy `edge` — [runbook deploy-test-vps2](runbooks/deploy-test-vps2.md) |
+| Infra das VPS | projeto `vps-infra` (repositório `gustavopierre/vps-infra`): **`current/ADR_infra.md`** (decisões, vale mais que este projeto) e `current/deployment-standard.md` |
 
 Documentos, na ordem de leitura:
 [PRD](PRD.md) → [ARCHITECTURE](ARCHITECTURE.md) → [SPEC](SPEC.md) (normativa) →
@@ -50,12 +50,14 @@ Documentos, na ordem de leitura:
     camada, então a mesma aplicação nunca é rotulada duas vezes. A lista de IDs é pedida por faixas
     de `OBJECTID` (o ArcGIS corta em 400 000 e devolve um subconjunto arbitrário).
   - Google Translate não oficial bloqueia o IP da VPS → reserva automática MyMemory.
-- **Backup do SQLite (T13, 2026-11-20):** container `planlabel-backup` no mesmo compose, todo dia
-  às 02:00 (Dublin) → `gdrive:planlabel-test-backups`, 60 dias, mesma conta Google dos backups do
-  LO Engagement (cópia do `rclone.conf` dele na VPS 3). Testado com rclone real (remote local);
-  falta ligar na VPS 3 — [runbook backup-sqlite](runbooks/backup-sqlite.md).
-- **Falta:** publicar o teste na VPS 3 (dono, depois da credencial OAuth), ligar o backup lá
-  e registrar os dois no `vps_infra`.
+- **Backup do SQLite (T13, 2026-11-20):** serviço `backup` no mesmo compose (`deploy/`), todo dia
+  às 02:00 (Dublin) → `gdrive:planlabel-test-backups`, 60 dias, conta Google da empresa (a dos
+  backups do LO Engagement). Testado com rclone real (remote local); falta ligar no teste —
+  [runbook backup-sqlite](runbooks/backup-sqlite.md).
+- **Deploy no padrão do `vps-infra` (2026-11-26):** pasta `deploy/` (base + overrides
+  dev/test/prod), teste na **VPS 2** em `/opt/planlabel-test`, basic auth no Caddy `edge`
+  (sem oauth2-proxy). Produção futura na **VPS 5** (sistema PlanEnergy, ADR-011).
+- **Falta:** publicar o teste na VPS 2 (sessão do `vps-infra`, depois do DNS) e ligar o backup.
 
 ## 4. Decisões já tomadas (não reabrir)
 
@@ -67,8 +69,9 @@ Documentos, na ordem de leitura:
    a única rota que grava rótulos (`labeled_application`) é `POST /api/labels`; o contador de uso dos modelos (`model_usage`) é a única outra escrita. Essa regra vale
    na API e também nas `CHECK` constraints do SQLite.
 5. O registro em exibição fica na memória do servidor (com token); o cliente não forja dados.
-6. Teste na VPS 3 em `planlabel-test.bundoran.tech`, atrás do Caddy compartilhado
-   (rede `edge`) e com **login Google via oauth2-proxy** (sem basic auth, sem login no app).
+6. Teste na VPS 2 em `planlabel-test.bundoran.tech`, atrás do Caddy `edge` com **basic auth**
+   (sem login no app); produção na VPS 5. Decisões de infraestrutura: `vps-infra`
+   `current/ADR_infra.md` (2026-11-26; antes: VPS 3 e oauth2-proxy).
 7. Sem pull requests: o trabalho vai direto no branch, e o `main` só é atualizado quando o dono pedir.
 8. Procedimentos operacionais viram **runbooks** em `docs/runbooks/`.
 9. Documentação em português; nomes técnicos em inglês.
@@ -82,9 +85,9 @@ Documentos, na ordem de leitura:
 
 | Pendência | Bloqueia | Como |
 |---|---|---|
-| Credencial OAuth do Google | Publicar o teste na VPS 3 | [runbook google-oauth-setup](runbooks/google-oauth-setup.md) e depois [deploy-vps3](runbooks/deploy-vps3.md) |
+| DNS `planlabel-test` → `187.7.23.46` (HostGator) | Publicar o teste na VPS 2 | Depois a sessão do `vps-infra` segue o [runbook deploy-test-vps2](runbooks/deploy-test-vps2.md) |
 | Limites do `gemini-3.5-flash-lite` no AI Studio | Ajuste fino do botão Dúvida (hoje 15/min, 25 000 tokens/min, 1 000/dia, valores do 2.5) | Conferir e ajustar `PLANLABEL_ADVISOR_*` no `.env` |
-| Ligar o backup na VPS 3 | Cópia fora do servidor do dataset de teste | [runbook backup-sqlite](runbooks/backup-sqlite.md) Partes 1–3, junto com o deploy |
+| Credencial do Drive (conta da empresa) | Backup do dataset de teste | [runbook backup-sqlite](runbooks/backup-sqlite.md) Parte 1 |
 | Reinício da VPS 2 | Nada (kernel 7.0.0-44 instalado, rodando 7.0.0-38) | Reiniciar quando for conveniente |
 | Atualizar `main` | Nada (falta o T13) | Só quando o dono pedir (`develop` → `main`) |
 
@@ -100,9 +103,9 @@ Documentos, na ordem de leitura:
 
 ## 7. Atenção
 
-- **Papel de cada VPS:** VPS 2 = desenvolvimento · VPS 3 = teste (`planlabel-test`) ·
-  VPS 4 = produção pessoal · VPS 1 (Hermes) **não mexer** · VPS 5 = LO Engagement.
-- **Segredos** (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, segredos OAuth) só em `.env` com `chmod 600`; nunca em
+- **Papel de cada VPS:** ver `vps-infra` `current/ADR_infra.md`. Para este projeto: VPS 2 =
+  desenvolvimento e teste (`planlabel-test`) · VPS 5 = produção futura · a VPS 3 não é usada.
+- **Segredos** (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`) só em `.env` com `chmod 600`; nunca em
   commit, no chat ou em print.
 - **App na VPS 2:** fica em `127.0.0.1:8000` e é acessado por túnel SSH
   (`ssh -L 8000:127.0.0.1:8000 dev-vps`). Não abra a porta 8000 no firewall: o app não tem login.

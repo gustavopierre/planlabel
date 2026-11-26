@@ -8,9 +8,10 @@ data centre, não energia, baixa energia). Dois modelos de decisão — `gemini-
 do `gemini-3.5-flash-lite`. **A decisão final é sempre do usuário**, e nada é gravado sem
 a confirmação dele. O resultado (SQLite) alimenta treino e fine-tuning de modelos de IA.
 
-**Status:** MVP implementado e testado no branch `develop` (VPS 2). Deploy de teste em
-`https://planlabel-test.bundoran.tech` (VPS 3) preparado, aguardando a credencial OAuth do
-Google — ver [runbook deploy-vps3](docs/runbooks/deploy-vps3.md).
+**Status:** MVP implementado e testado no branch `develop` (VPS 2). Teste em
+`https://planlabel-test.bundoran.tech` na VPS 2 (basic auth no Caddy `edge`) preparado, não
+publicado — ver [runbook deploy-test-vps2](docs/runbooks/deploy-test-vps2.md). Infraestrutura
+(onde roda cada ambiente, deploy, backup): `gustavopierre/vps-infra`, `current/ADR_infra.md`.
 
 ## Instalar
 

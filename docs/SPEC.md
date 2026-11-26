@@ -510,8 +510,9 @@ Ver tabela em [TDD.md §4](TDD.md#4-matriz-de-rastreabilidade).
 
 ## 9. Backup do SQLite (RNF-08)
 
-Container `planlabel-backup` (`Dockerfile.backup`, código `planlabel/backup.py`, só stdlib)
-no mesmo compose do app, montando o volume de dados e `/opt/planlabel/rclone` em `/config`.
+Serviço `backup` (`Dockerfile.backup`, código `planlabel/backup.py`, só stdlib)
+no mesmo compose do app (`deploy/`, serviço `backup`), montando o volume de dados e
+`/opt/planlabel-<env>/rclone` em `/config`. Remoto e retenção fixados no override do ambiente.
 Roda com o UID do app (10001). Procedimento: [runbook backup-sqlite](runbooks/backup-sqlite.md).
 
 | Variável | Padrão |

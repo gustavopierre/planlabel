@@ -1,0 +1,20 @@
+# Desenvolvimento na VPS 2 (Development), a partir de ~/dev/planlabel/deploy.
+# Banco começa vazio (o app busca as aplicações nas fontes públicas); sem backup.
+# Servido pelo edge da VPS 2 em planlabel-dev.bundoran.tech (basic auth), quando
+# o domínio existir. No dia a dia o dev roda com `python -m planlabel` e túnel SSH.
+name: planlabel-dev
+
+services:
+  app:
+    networks:
+      default:
+      edge:
+        aliases:
+          - planlabel-dev-app
+
+  backup:
+    profiles: ["disabled"]
+
+networks:
+  edge:
+    external: true

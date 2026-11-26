@@ -217,13 +217,13 @@ modelos em versões futuras.
 | RNF-03 | Atalhos de teclado para rotular sem mouse (ver SPEC §6.3). |
 | RNF-04 | Desenvolvimento em **TDD**; cobertura ≥ 90 % no backend. |
 | RNF-05 | Sem segredos no repositório; configuração por variáveis de ambiente. |
-| RNF-07 | No ambiente de teste na internet (`https://planlabel-test.bundoran.tech`), acesso só com **login Google** de e-mails autorizados (oauth2-proxy na frente do app). |
+| RNF-07 | No ambiente de teste na internet (`https://planlabel-test.bundoran.tech`), acesso só com **usuário e senha** (basic auth no Caddy `edge`, padrão do `vps-infra`, decisão do dono de 2026-11-26; antes: login Google via oauth2-proxy). |
 | RNF-06 | Respeitar as fontes públicas: timeout, retry com backoff, no máximo poucas requisições por registro exibido. |
-| RNF-08 | O dataset do ambiente de teste tem **backup diário fora do servidor** (Google Drive da conta dos backups do LO Engagement), verificado antes do envio, com retenção de 60 dias e restauração documentada. |
+| RNF-08 | O dataset do ambiente de teste tem **backup diário fora do servidor** (Google Drive da conta da empresa, a mesma dos backups do LO Engagement), verificado antes do envio, com retenção de 60 dias e restauração documentada. |
 
 ## 8. Fora de escopo (MVP)
 
-Autenticação dentro do app (o login Google fica no oauth2-proxy, fora do código), multiusuário, edição/remoção de rótulos já gravados pela interface,
+Autenticação dentro do app (o acesso ao teste é por basic auth no Caddy, fora do código), multiusuário, edição/remoção de rótulos já gravados pela interface,
 geometrias/mapa, Irlanda do Norte, gravação automática de rótulos por IA (a IA só sugere), gravação da opinião do botão Dúvida, exportação para
 formatos de treino (JSONL etc.) — este último é o candidato natural para a v0.2.
 

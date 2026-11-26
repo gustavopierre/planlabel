@@ -27,7 +27,7 @@ opção proposta como padrão, a menos que o arquivo registre outra decisão.
    commit (`feat(T0x): …`).
 3. Nunca use rede real nos testes padrão (use `respx` e fakes). Testes reais só em `tests/live/` com `-m live`.
 4. Não altere testes para fazê-los passar, exceto se o teste contrariar a SPEC — nesse caso corrija a SPEC primeiro e explique no commit.
-5. Procedimentos operacionais (deploy, credenciais, backup, rotação de segredos) viram **runbooks** em `docs/runbooks/` (um arquivo por procedimento, nome em `kebab-case`, listado no índice `docs/runbooks/README.md`). Se não houver acesso SSH à VPS, o deploy da T12 vira o runbook `deploy-vps3.md`.
+5. Procedimentos operacionais (deploy, credenciais, backup, rotação de segredos) viram **runbooks** em `docs/runbooks/` (um arquivo por procedimento, nome em `kebab-case`, listado no índice `docs/runbooks/README.md`). O deploy segue o padrão do `vps-infra` (runbook `deploy-test-vps2.md`).
 6. Não grave segredos. `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, segredos OAuth do Google e chaves de tradução só por variáveis de ambiente; nunca peça para colá-los no chat.
 7. Ao fim de cada tarefa grande (T03, T05, T07, T08, T10), atualize a memória da conversa
    no Google Drive com a skill `project-conversation-memory` (projeto
@@ -55,7 +55,7 @@ opção proposta como padrão, a menos que o arquivo registre outra decisão.
 - [ ] **C12** — Memória da conversa atualizada no Google Drive (sessão + índices).
 - [ ] **C13** — Sugestão não salva sozinha: S-14, S-19, I-15, I-17, E-11 e E-12 verdes; a única rota que escreve em `labeled_application` é `POST /api/labels` (o contador `model_usage` é a exceção prevista no RF-20/RF-21) (verificado por teste ou por grep no código).
 - [ ] **C14** — Falha de qualquer modelo não bloqueia: G-04, G-05, O-03, O-04, I-16, E-15 verdes; app funciona sem `GEMINI_API_KEY` e sem `OPENROUTER_API_KEY` (decisões em branco, `m1_model`/`m2_model` preenchidos).
-- [ ] **C15** — App de teste no ar em `https://planlabel-test.bundoran.tech` (VPS 3, Caddy compartilhado, **login Google via oauth2-proxy**): D-01..D-06 verificados (D-03/D-04 manuais, pelo dono); `GEMINI_API_KEY`, `OPENROUTER_API_KEY` e segredos OAuth só no `.env` do servidor; nenhuma porta do app publicada no host; mudança no Caddyfile registrada no projeto `vps_infra`. Se faltar acesso SSH à VPS a partir da sessão, deixar `Dockerfile`/compose prontos e o runbook `docs/runbooks/deploy-vps3.md`, e marcar o item como bloqueado com o motivo.
+- [ ] **C15** — App de teste no ar em `https://planlabel-test.bundoran.tech` (VPS 2, Caddy `edge` com basic auth, padrão do `vps-infra`): D-01..D-06 verificados (D-03 manual, pelo dono); `GEMINI_API_KEY` e `OPENROUTER_API_KEY` só no `.env` do servidor; nenhuma porta do app publicada no host. O deploy e o Caddy são feitos pela sessão do `vps-infra` (runbook `docs/runbooks/deploy-test-vps2.md`).
 
 - [ ] **C16** — Histórias US-01..US-15 do `docs/PRD.md` §5.1 prontas conforme `docs/TDD.md` §6 (nível história).
 

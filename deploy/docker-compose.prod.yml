@@ -1,0 +1,28 @@
+# Produção na VPS 5 (PlanEnergy Production), a partir de /opt/planlabel-prod
+# (branch main). Servido pelo edge da VPS 5 em planlabel.bundoran.tech.
+# Ainda não publicado: antes disso o app precisa de login próprio ou de outra
+# proteção decidida no vps-infra (produção não usa basic auth).
+name: planlabel-prod
+
+services:
+  app:
+    networks:
+      default:
+      edge:
+        aliases:
+          - planlabel-prod-app
+
+  backup:
+    environment:
+      BACKUP_REMOTE: gdrive:planlabel-prod-backups
+      BACKUP_RETENTION: 60d
+    volumes:
+      - /opt/planlabel-prod/rclone:/config
+
+networks:
+  edge:
+    external: true
+
+volumes:
+  data:
+    name: planlabel-prod_data
