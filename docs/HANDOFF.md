@@ -1,6 +1,6 @@
 # Handoff — Plan Labeler
 
-**Atualizado:** 2026-11-26 · **Por:** sessão Claude Code na **VPS 2** (branch `develop`) · **Para:** o dono e a próxima sessão
+**Atualizado:** 2026-12-01 · **Por:** sessão Claude Code na **VPS 2** (branch `develop`) · **Para:** o dono e a próxima sessão
 
 Leia este arquivo primeiro. Ele diz onde o projeto parou, o que falta e como continuar.
 Os detalhes ficam nos documentos linkados.
@@ -24,7 +24,7 @@ O banco vira dataset para treino e fine-tuning de IA.
 | Repositório | <https://github.com/gustavopierre/planlabel> (antes `generator_plan_app_data_for_training`; a URL antiga redireciona) |
 | Branches | `main` (`a9ee62e`, merge de 2026-11-20: T00–T12 + A-11, sem o T13) · **`develop`** (todo o código; é o que o teste na VPS 2 publica) |
 | Memória das conversas | Google Drive › `Claude_Memoria/generator_plan_app_data_for_training/` (índice do projeto + uma `.md` por sessão) |
-| Ambiente de teste (preparado, não publicado) | `https://planlabel-test.bundoran.tech` na **VPS 2**, basic auth no Caddy `edge` — [runbook deploy-test-vps2](runbooks/deploy-test-vps2.md) |
+| Ambiente de teste (preparado, não publicado; DNS pronto) | `https://planlabel-test.bundoran.tech` na **VPS 2**, basic auth no Caddy `edge` — [runbook deploy-test-vps2](runbooks/deploy-test-vps2.md) |
 | Infra das VPS | projeto `vps-infra` (repositório `gustavopierre/vps-infra`): **`current/ADR_infra.md`** (decisões, vale mais que este projeto) e `current/deployment-standard.md` |
 
 Documentos, na ordem de leitura:
@@ -57,7 +57,7 @@ Documentos, na ordem de leitura:
 - **Deploy no padrão do `vps-infra` (2026-11-26):** pasta `deploy/` (base + overrides
   dev/test/prod), teste na **VPS 2** em `/opt/planlabel-test`, basic auth no Caddy `edge`
   (sem oauth2-proxy). Produção futura na **VPS 5** (sistema PlanEnergy, ADR-011).
-- **Falta:** publicar o teste na VPS 2 (sessão do `vps-infra`, depois do DNS) e ligar o backup.
+- **Falta:** publicar o teste na VPS 2 (sessão do `vps-infra`; o DNS já aponta para `187.7.23.46`, conferido em 2026-12-01) e ligar o backup.
 
 ## 4. Decisões já tomadas (não reabrir)
 
@@ -85,7 +85,7 @@ Documentos, na ordem de leitura:
 
 | Pendência | Bloqueia | Como |
 |---|---|---|
-| DNS `planlabel-test` → `187.7.23.46` (HostGator) | Publicar o teste na VPS 2 | Depois a sessão do `vps-infra` segue o [runbook deploy-test-vps2](runbooks/deploy-test-vps2.md) |
+| Pedir à sessão do `vps-infra` a publicação do teste (DNS `planlabel-test` → `187.7.23.46` pronto em 2026-12-01) | Usar o app em `planlabel-test.bundoran.tech` | A sessão do `vps-infra` segue o [runbook deploy-test-vps2](runbooks/deploy-test-vps2.md) |
 | Limites do `gemini-3.5-flash-lite` no AI Studio | Ajuste fino do botão Dúvida (hoje 15/min, 25 000 tokens/min, 1 000/dia, valores do 2.5) | Conferir e ajustar `PLANLABEL_ADVISOR_*` no `.env` |
 | Credencial do Drive (conta da empresa) | Backup do dataset de teste | [runbook backup-sqlite](runbooks/backup-sqlite.md) Parte 1 |
 | Reinício da VPS 2 | Nada (kernel 7.0.0-44 instalado, rodando 7.0.0-38) | Reiniciar quando for conveniente |
